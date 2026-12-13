@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MBC Wallet</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    body { font-family: -apple-system, sans-serif; background: #121212; color: #fff; padding: 16px; margin: 0; }
+    .card { background: #1e1e1e; border-radius: 12px; padding: 16px; margin-bottom: 12px; }
+    .label { font-size: 12px; color: #888; margin-bottom: 4px; }
+    .val { font-size: 15px; word-break: break-all; font-family: monospace; }
+    .bal { font-size: 28px; font-weight: bold; color: #00e676; }
+    button { width: 100%; padding: 14px; border: none; border-radius: 10px; background: #2979ff; color: #fff; font-size: 16px; font-weight: bold; margin-top: 8px; cursor: pointer; }
+    button:active { opacity: 0.8; }
+    .status { font-size: 12px; color: #00e676; margin-top: 8px; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="label">Твой адрес (локальная легкая нода)</div>
+    <div class="val" id="addr">Загрузка...</div>
+  </div>
+  <div class="card">
+    <div class="label">Баланс</div>
+    <div class="bal"><span id="balance">0</span> MBC</div>
+    <div class="status" id="node-status">Подключение к ноде Modal...</div>
+  </div>
+  <button onclick="mine()">⛏ Добыть блок (+50 MBC)</button>
+  <button style="background:#333" onclick="syncNode()">🔄 Синхронизировать сеть</button>
+
+  <script>
+    const NODE_URL = "https://" + "oleksandr-dmytrovych-denisov--mbc-node-1-web.modal.run";
+    if (window.Telegram && window.Telegram.WebApp) { Telegram.WebApp.expand(); }
+
+    let addr = localStorage.getItem("mbc_addr");
+    if (!addr) {
+      const rand = Array.from(crypto.getRandomValues(new Uint8Array(12))).map(b => b.toString(16).padStart(2, '0')).join('');
+      addr = "MBC_" + rand;
+      localStorage.setItem("mbc_addr", addr);
+    }
+    document.getElementById("addr").innerText = addr;
+
+    async function syncNode() {
+      const st = document.getElementById("node-status");
+      st.innerText = "Синхронизация...";
+      try {
+        const res = await fetch(NODE_URL + "/chain");
+        const data = await res.json();
+        let bal = 0;
+        for (const block of data.chain) {
+          for (const tx of block.transactions) {
+            if (tx.to === addr) bal += tx.amount;
+            if (tx.from === addr) bal -= tx.amount;
+          }
+        }
+        document.getElementById("balance").innerText = bal;
+        st.innerText = "Онлайн • Блоков в цепи: " + data.length;
+      } catch (e) {
+        st.innerText = "Нода просыпается, нажми Синхронизировать еще раз";
+      }
+    }
+
+    async function mine() {
+      const st = document.getElementById("node-status");
+      st.innerText = "Майнинг блока на ноде...";
+      await fetch(NODE_URL + "/mine?miner_address=" + addr, { method: "POST" });
+      await syncNode();
+    }
+
+    syncNode();
+  </script>
+</body>
+</html>

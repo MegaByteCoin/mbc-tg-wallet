@@ -1,82 +1,167 @@
 <!DOCTYPE html>
-<html lang="ru">
+<html>
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>MBC Wallet</title>
 <script>const s=document.createElement('script');s.src='https://telegram.org'+'/js/telegram-web-app.js';document.head.appendChild(s);</script>
 <style>
-body{font-family:sans-serif;background:#121212;color:#fff;padding:12px;margin:0}
-.c{background:#1e1e1e;border-radius:10px;padding:12px;margin-bottom:10px}
-.l{font-size:11px;color:#888}
+body{font-family:sans-serif;background:#121212;color:#fff;padding:14px;margin:0;text-align:center}
+.c{background:#1e1e1e;border-radius:12px;padding:14px;margin-bottom:10px;text-align:left}
+.l{font-size:12px;color:#888}
 .v{font-size:13px;word-break:break-all;font-family:monospace}
-.b{font-size:24px;font-weight:bold;color:#00e676}
+.b{font-size:26px;font-weight:bold;color:#00e676}
+button{width:100%;padding:13px;border:none;border-radius:10px;background:#2979ff;color:#fff;font-size:15px;font-weight:bold;margin-top:8px}
 input{width:100%;padding:10px;margin-top:6px;border-radius:8px;border:1px solid #333;background:#121212;color:#fff;box-sizing:border-box}
-button{width:100%;padding:12px;border:none;border-radius:8px;background:#2979ff;color:#fff;font-size:14px;font-weight:bold;margin-top:8px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.pad{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;max-width:260px;margin:14px auto}
+.pad button{padding:16px;font-size:20px;background:#252525;margin:0}
+.dots{font-size:24px;letter-spacing:8px;margin:12px 0;color:#00e676}
+.hide{display:none}
 .row{display:flex;gap:6px}
 </style>
 </head>
 <body>
-<div class="c">
-<div class="l">Адрес</div>
-<div class="v" id="addr"></div>
+<div id="s-lang">
+<h3>🌐 Language / Язык</h3>
+<div class="grid">
+<button onclick="setLang('uk')">🇺🇦 Українська</button>
+<button onclick="setLang('ru')">🇷🇺 Русский</button>
+<button onclick="setLang('en')">🇬🇧 English</button>
+<button onclick="setLang('zh')">🇨🇳 中文</button>
+<button onclick="setLang('ja')">🇯🇵 日本語</button>
+<button onclick="setLang('hi')">🇮🇳 हिन्दी</button>
+<button onclick="setLang('es')">🇪🇸 Español</button>
+<button onclick="setLang('de')">🇩🇪 Deutsch</button>
 </div>
+</div>
+<div id="s-rules" class="hide">
 <div class="c">
-<div class="l">Баланс / Мастернода / Стейкинг</div>
+<h3 id="t-rtitle"></h3>
+<p id="t-rtext" style="font-size:14px;line-height:1.4"></p>
+<label style="display:flex;gap:8px;align-items:center;margin-top:12px">
+<input type="checkbox" id="chk" style="width:20px;height:20px;margin:0" onchange="document.getElementById('btn-agree').disabled=!this.checked">
+<span id="t-ragree" style="font-size:13px"></span>
+</label>
+</div>
+<button id="btn-agree" disabled onclick="showPinSetup()"></button>
+</div>
+<div id="s-pin" class="hide">
+<h3 id="t-ptitle"></h3>
+<div id="pin-len-box" class="row">
+<button onclick="setPinLen(4)">4</button>
+<button onclick="setPinLen(6)">6</button>
+</div>
+<div class="dots" id="dots"></div>
+<div class="pad">
+<button onclick="kp('1')">1</button><button onclick="kp('2')">2</button><button onclick="kp('3')">3</button>
+<button onclick="kp('4')">4</button><button onclick="kp('5')">5</button><button onclick="kp('6')">6</button>
+<button onclick="kp('7')">7</button><button onclick="kp('8')">8</button><button onclick="kp('9')">9</button>
+<button onclick="kp('C')">C</button><button onclick="kp('0')">0</button><button onclick="kp('<')">⌫</button>
+</div>
+</div>
+<div id="s-main" class="hide">
+<div class="c">
+<div class="row" style="justify-content:space-between;align-items:center">
+<span class="l">ID: <b id="uid"></b></span>
+<button style="width:auto;padding:4px 10px;margin:0;background:#333" onclick="showLang()">🌐</button>
+</div>
 <div class="b"><span id="bal">0</span> MBC</div>
-<div class="l">Заморожено MN: <span id="mn">0</span> | Стейкинг: <span id="st">0</span></div>
-<div class="l" id="info" style="color:#00e676;margin-top:4px">Загрузка...</div>
+<div class="l">MN: <span id="mn">0</span> | Stake: <span id="st">0</span> | <span id="pnd"></span></div>
+<div class="l" id="info" style="color:#00e676;margin-top:4px"></div>
 </div>
-<button id="mineBtn" onclick="mine()">⛏ Добыть блок</button>
-<button style="background:#333" onclick="sync()">🔄 Обновить</button>
+<button id="mineBtn" onclick="mine()"></button>
+<button style="background:#333" onclick="sync()">🔄</button>
 <div class="c" style="margin-top:10px">
-<div class="l">Перевод (комиссия 0.0001 MBC)</div>
-<input id="to" placeholder="Адрес получателя MBC_...">
-<input id="amt" type="number" step="any" placeholder="Сумма MBC">
-<button onclick="sendTx('transfer',document.getElementById('to').value,document.getElementById('amt').value)">Отправить</button>
+<div class="l" id="t-send"></div>
+<input id="to" placeholder="MBC_TG_...">
+<input id="amt" type="number" step="any" placeholder="0.00">
+<button id="b-send" onclick="sendTx('transfer',g('to').value,g('amt').value)"></button>
 </div>
 <div class="c">
-<div class="l">Мастернода (от 100 MBC) и Стейкинг (от 10 MBC)</div>
-<input id="lockAmt" type="number" step="any" placeholder="Сумма MBC">
+<div class="l" id="t-lock"></div>
+<input id="lockAmt" type="number" step="any" placeholder="100 / 10">
 <div class="row">
-<button onclick="sendTx('lock_mn',addr,document.getElementById('lockAmt').value)">В MN</button>
-<button style="background:#444" onclick="sendTx('unlock_mn',addr,document.getElementById('lockAmt').value)">Из MN</button>
+<button onclick="sendTx('lock_mn',addr,g('lockAmt').value)">+ MN (100)</button>
+<button style="background:#444" onclick="sendTx('unlock_mn',addr,g('lockAmt').value)">- MN</button>
 </div>
 <div class="row">
-<button style="background:#00897b" onclick="sendTx('stake',addr,document.getElementById('lockAmt').value)">В стейк</button>
-<button style="background:#444" onclick="sendTx('unstake',addr,document.getElementById('lockAmt').value)">Из стейка</button>
+<button style="background:#00897b" onclick="sendTx('stake',addr,g('lockAmt').value)">+ Stake (10)</button>
+<button style="background:#444" onclick="sendTx('unstake',addr,g('lockAmt').value)">- Stake</button>
+</div>
 </div>
 </div>
 <script>
 const U="https://"+"oleksandr-dmytrovych-denisov--mbc-node-1-web.modal.run";
-let addr=localStorage.getItem("mbc_addr");
-if(!addr){addr="MBC_"+Array.from(crypto.getRandomValues(new Uint8Array(12))).map(b=>b.toString(16).padStart(2,'0')).join('');localStorage.setItem("mbc_addr",addr);}
-document.getElementById("addr").innerText=addr;
+const g=id=>document.getElementById(id);
+const T={
+uk:{rt:"Правила MBC",rx:"Гаманець прив'язаний до вашого Telegram ID і PIN-коду. При втраті доступу відновлення неможливе.",ra:"Я прочитав правила і приймаю умови",ba:"Продовжити",p1:"Створіть PIN-код",p2:"Повторіть PIN-код",p3:"Введіть PIN-код",m:"⛏ Видобути блок",sn:"Переказ (комісія 0.0001 MBC)",bs:"Надіслати",lk:"Мастернода (100) / Стейкінг (10)",pd:"Очікує"},
+ru:{rt:"Правила MBC",rx:"Кошелек привязан к вашему Telegram ID и ПИН-коду. При потере доступа восстановление невозможно.",ra:"Я прочитал правила и принимаю условия",ba:"Продолжить",p1:"Создайте ПИН-код",p2:"Повторите ПИН-код",p3:"Введите ПИН-код",m:"⛏ Добыть блок",sn:"Перевод (комиссия 0.0001 MBC)",bs:"Отправить",lk:"Мастернода (100) / Стейкинг (10)",pd:"Ожидает"},
+en:{rt:"MBC Rules",rx:"Wallet is bound to your Telegram ID and PIN. Recovery is impossible if access is lost.",ra:"I read and accept all terms",ba:"Continue",p1:"Create PIN",p2:"Confirm PIN",p3:"Enter PIN",m:"⛏ Mine Block",sn:"Transfer (fee 0.0001 MBC)",bs:"Send",lk:"Masternode (100) / Staking (10)",pd:"Pending"}
+};
+let lang=localStorage.getItem("mbc_lang")||"ru",pinLen=4,pinBuf="",pinFirst="",prof=null,tgId="",addr="";
+const tg=window.Telegram&&window.Telegram.WebApp;
+if(tg){tg.expand();if(tg.initDataUnsafe&&tg.initDataUnsafe.user)tgId=String(tg.initDataUnsafe.user.id);}
+if(!tgId){tgId=localStorage.getItem("mbc_fid")||String(Math.floor(100000000+Math.random()*900000000));localStorage.setItem("mbc_fid",tgId);}
+addr="MBC_TG_"+tgId;
+function tr(){const d=T[lang]||T.en;g("t-rtitle").innerText=d.rt;g("t-rtext").innerText=d.rx;g("t-ragree").innerText=d.ra;g("btn-agree").innerText=d.ba;g("t-send").innerText=d.sn;g("b-send").innerText=d.bs;g("t-lock").innerText=d.lk;}
+function hideAll(){["s-lang","s-rules","s-pin","s-main"].forEach(x=>g(x).classList.add("hide"));}
+function showLang(){hideAll();g("s-lang").classList.remove("hide");}
+async function init(){
+  tr();
+  try{const r=await fetch(U+"/profile/"+tgId);prof=await r.json();}catch(e){prof={registered:false};}
+  if(prof&&prof.registered){lang=prof.lang||lang;pinLen=prof.pin_len||4;tr();showPinEnter();}
+  else{showLang();}
+}
+function setLang(l){lang=l;localStorage.setItem("mbc_lang",l);tr();if(prof&&prof.registered){showMain();sync();}else{hideAll();g("s-rules").classList.remove("hide");}}
+function showPinSetup(){hideAll();pinFirst="";pinBuf="";g("pin-len-box").classList.remove("hide");g("t-ptitle").innerText=(T[lang]||T.en).p1;updDots();g("s-pin").classList.remove("hide");}
+function showPinEnter(){hideAll();pinBuf="";g("pin-len-box").classList.add("hide");g("t-ptitle").innerText=(T[lang]||T.en).p3;updDots();g("s-pin").classList.remove("hide");}
+function setPinLen(n){pinLen=n;pinBuf="";pinFirst="";g("t-ptitle").innerText=(T[lang]||T.en).p1;updDots();}
+function updDots(){g("dots").innerText="●".repeat(pinBuf.length)+"○".repeat(pinLen-pinBuf.length);}
+async function sha(s){const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(s));return Array.from(new Uint8Array(b)).map(x=>x.toString(16).padStart(2,"0")).join("");}
+async function kp(k){
+  if(k==="C")pinBuf="";
+  else if(k==="<")pinBuf=pinBuf.slice(0,-1);
+  else if(pinBuf.length<pinLen)pinBuf+=k;
+  updDots();
+  if(pinBuf.length===pinLen){
+    const h=await sha(tgId+":"+pinBuf);
+    if(prof&&prof.registered){
+      if(h===prof.pin_hash){showMain();sync();}else{pinBuf="";updDots();alert("Wrong PIN");}
+    }else if(!pinFirst){
+      pinFirst=pinBuf;pinBuf="";g("t-ptitle").innerText=(T[lang]||T.en).p2;updDots();
+    }else if(pinBuf===pinFirst){
+      await fetch(U+"/profile",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({tg_id:tgId,lang:lang,pin_len:pinLen,pin_hash:h})});
+      prof={registered:true,lang:lang,pin_len:pinLen,pin_hash:h};showMain();sync();
+    }else{pinFirst="";pinBuf="";g("t-ptitle").innerText=(T[lang]||T.en).p1;updDots();alert("Mismatch");}
+  }
+}
+function showMain(){hideAll();g("uid").innerText=addr;g("s-main").classList.remove("hide");}
 async function sync(){
-  const inf=document.getElementById("info");
+  const d=T[lang]||T.en;
   try{
-    const r=await fetch(U+"/chain");const d=await r.json();
-    document.getElementById("bal").innerText=(d.balances[addr]||0).toFixed(4);
-    document.getElementById("mn").innerText=(d.masternodes[addr]||0).toFixed(2);
-    document.getElementById("st").innerText=(d.stakes[addr]||0).toFixed(2);
-    document.getElementById("mineBtn").innerText="⛏ Добыть блок (+"+d.reward+" MBC)";
-    inf.innerText="Блоков: "+d.length+" | Добыто: "+d.minted+"/1000000";
-  }catch(e){inf.innerText="Нода просыпается...";}
+    const r=await fetch(U+"/chain");const j=await r.json();
+    g("bal").innerText=(j.balances[addr]||0).toFixed(4);
+    g("mn").innerText=(j.masternodes[addr]||0).toFixed(2);
+    g("st").innerText=(j.stakes[addr]||0).toFixed(2);
+    g("pnd").innerText=d.pd+": "+(j.pending[addr]||0).toFixed(4);
+    g("mineBtn").innerText=d.m+" (+"+j.reward+" MBC)";
+    g("info").innerText="Blocks: "+j.length+" | "+j.minted+"/1000000";
+  }catch(e){g("info").innerText="Sync...";}
 }
 async function sendTx(type,to,amount){
   const r=await fetch(U+"/tx",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({sender:addr,recipient:to||addr,amount:parseFloat(amount),tx_type:type})});
-  const d=await r.json();
-  if(!r.ok){alert(d.detail||"Ошибка");return;}
-  alert("В очереди на запись в блок. Нажми Добыть блок.");
-}
-async function mine(){
-  const inf=document.getElementById("info");inf.innerText="Майнинг...";
-  const r=await fetch(U+"/mine?miner_address="+addr,{method:"POST"});
-  const d=await r.json();
-  if(!r.ok){inf.innerText=d.detail||"Подожди 90 сек";return;}
+  const j=await r.json();
+  if(!r.ok){alert(j.detail||"Error");return;}
   await sync();
 }
-sync();
+async function mine(){
+  const r=await fetch(U+"/mine?miner_address="+addr,{method:"POST"});
+  const j=await r.json();
+  if(!r.ok){g("info").innerText=j.detail||"Wait 90s";return;}
+  await sync();
+}
+init();
 </script>
 </body>
 </html>

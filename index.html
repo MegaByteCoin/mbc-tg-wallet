@@ -1,74 +1,82 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>MBC Wallet</title>
-  <script src="https://telegram.org/js/telegram-web-app.js"></script>
-  <style>
-    body { font-family: -apple-system, sans-serif; background: #121212; color: #fff; padding: 16px; margin: 0; }
-    .card { background: #1e1e1e; border-radius: 12px; padding: 16px; margin-bottom: 12px; }
-    .label { font-size: 12px; color: #888; margin-bottom: 4px; }
-    .val { font-size: 15px; word-break: break-all; font-family: monospace; }
-    .bal { font-size: 28px; font-weight: bold; color: #00e676; }
-    button { width: 100%; padding: 14px; border: none; border-radius: 10px; background: #2979ff; color: #fff; font-size: 16px; font-weight: bold; margin-top: 8px; cursor: pointer; }
-    button:active { opacity: 0.8; }
-    .status { font-size: 12px; color: #00e676; margin-top: 8px; }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MBC Wallet</title>
+<script>const s=document.createElement('script');s.src='https://telegram.org'+'/js/telegram-web-app.js';document.head.appendChild(s);</script>
+<style>
+body{font-family:sans-serif;background:#121212;color:#fff;padding:12px;margin:0}
+.c{background:#1e1e1e;border-radius:10px;padding:12px;margin-bottom:10px}
+.l{font-size:11px;color:#888}
+.v{font-size:13px;word-break:break-all;font-family:monospace}
+.b{font-size:24px;font-weight:bold;color:#00e676}
+input{width:100%;padding:10px;margin-top:6px;border-radius:8px;border:1px solid #333;background:#121212;color:#fff;box-sizing:border-box}
+button{width:100%;padding:12px;border:none;border-radius:8px;background:#2979ff;color:#fff;font-size:14px;font-weight:bold;margin-top:8px}
+.row{display:flex;gap:6px}
+</style>
 </head>
 <body>
-  <div class="card">
-    <div class="label">Твой адрес (локальная легкая нода)</div>
-    <div class="val" id="addr">Загрузка...</div>
-  </div>
-  <div class="card">
-    <div class="label">Баланс</div>
-    <div class="bal"><span id="balance">0</span> MBC</div>
-    <div class="status" id="node-status">Подключение к ноде Modal...</div>
-  </div>
-  <button onclick="mine()">⛏ Добыть блок (+50 MBC)</button>
-  <button style="background:#333" onclick="syncNode()">🔄 Синхронизировать сеть</button>
-
-  <script>
-    const NODE_URL = "https://" + "oleksandr-dmytrovych-denisov--mbc-node-1-web.modal.run";
-    if (window.Telegram && window.Telegram.WebApp) { Telegram.WebApp.expand(); }
-
-    let addr = localStorage.getItem("mbc_addr");
-    if (!addr) {
-      const rand = Array.from(crypto.getRandomValues(new Uint8Array(12))).map(b => b.toString(16).padStart(2, '0')).join('');
-      addr = "MBC_" + rand;
-      localStorage.setItem("mbc_addr", addr);
-    }
-    document.getElementById("addr").innerText = addr;
-
-    async function syncNode() {
-      const st = document.getElementById("node-status");
-      st.innerText = "Синхронизация...";
-      try {
-        const res = await fetch(NODE_URL + "/chain");
-        const data = await res.json();
-        let bal = 0;
-        for (const block of data.chain) {
-          for (const tx of block.transactions) {
-            if (tx.to === addr) bal += tx.amount;
-            if (tx.from === addr) bal -= tx.amount;
-          }
-        }
-        document.getElementById("balance").innerText = bal;
-        st.innerText = "Онлайн • Блоков в цепи: " + data.length;
-      } catch (e) {
-        st.innerText = "Нода просыпается, нажми Синхронизировать еще раз";
-      }
-    }
-
-    async function mine() {
-      const st = document.getElementById("node-status");
-      st.innerText = "Майнинг блока на ноде...";
-      await fetch(NODE_URL + "/mine?miner_address=" + addr, { method: "POST" });
-      await syncNode();
-    }
-
-    syncNode();
-  </script>
+<div class="c">
+<div class="l">Адрес</div>
+<div class="v" id="addr"></div>
+</div>
+<div class="c">
+<div class="l">Баланс / Мастернода / Стейкинг</div>
+<div class="b"><span id="bal">0</span> MBC</div>
+<div class="l">Заморожено MN: <span id="mn">0</span> | Стейкинг: <span id="st">0</span></div>
+<div class="l" id="info" style="color:#00e676;margin-top:4px">Загрузка...</div>
+</div>
+<button id="mineBtn" onclick="mine()">⛏ Добыть блок</button>
+<button style="background:#333" onclick="sync()">🔄 Обновить</button>
+<div class="c" style="margin-top:10px">
+<div class="l">Перевод (комиссия 0.0001 MBC)</div>
+<input id="to" placeholder="Адрес получателя MBC_...">
+<input id="amt" type="number" step="any" placeholder="Сумма MBC">
+<button onclick="sendTx('transfer',document.getElementById('to').value,document.getElementById('amt').value)">Отправить</button>
+</div>
+<div class="c">
+<div class="l">Мастернода (от 100 MBC) и Стейкинг (от 10 MBC)</div>
+<input id="lockAmt" type="number" step="any" placeholder="Сумма MBC">
+<div class="row">
+<button onclick="sendTx('lock_mn',addr,document.getElementById('lockAmt').value)">В MN</button>
+<button style="background:#444" onclick="sendTx('unlock_mn',addr,document.getElementById('lockAmt').value)">Из MN</button>
+</div>
+<div class="row">
+<button style="background:#00897b" onclick="sendTx('stake',addr,document.getElementById('lockAmt').value)">В стейк</button>
+<button style="background:#444" onclick="sendTx('unstake',addr,document.getElementById('lockAmt').value)">Из стейка</button>
+</div>
+</div>
+<script>
+const U="https://"+"oleksandr-dmytrovych-denisov--mbc-node-1-web.modal.run";
+let addr=localStorage.getItem("mbc_addr");
+if(!addr){addr="MBC_"+Array.from(crypto.getRandomValues(new Uint8Array(12))).map(b=>b.toString(16).padStart(2,'0')).join('');localStorage.setItem("mbc_addr",addr);}
+document.getElementById("addr").innerText=addr;
+async function sync(){
+  const inf=document.getElementById("info");
+  try{
+    const r=await fetch(U+"/chain");const d=await r.json();
+    document.getElementById("bal").innerText=(d.balances[addr]||0).toFixed(4);
+    document.getElementById("mn").innerText=(d.masternodes[addr]||0).toFixed(2);
+    document.getElementById("st").innerText=(d.stakes[addr]||0).toFixed(2);
+    document.getElementById("mineBtn").innerText="⛏ Добыть блок (+"+d.reward+" MBC)";
+    inf.innerText="Блоков: "+d.length+" | Добыто: "+d.minted+"/1000000";
+  }catch(e){inf.innerText="Нода просыпается...";}
+}
+async function sendTx(type,to,amount){
+  const r=await fetch(U+"/tx",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({sender:addr,recipient:to||addr,amount:parseFloat(amount),tx_type:type})});
+  const d=await r.json();
+  if(!r.ok){alert(d.detail||"Ошибка");return;}
+  alert("В очереди на запись в блок. Нажми Добыть блок.");
+}
+async function mine(){
+  const inf=document.getElementById("info");inf.innerText="Майнинг...";
+  const r=await fetch(U+"/mine?miner_address="+addr,{method:"POST"});
+  const d=await r.json();
+  if(!r.ok){inf.innerText=d.detail||"Подожди 90 сек";return;}
+  await sync();
+}
+sync();
+</script>
 </body>
 </html>

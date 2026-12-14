@@ -61,6 +61,19 @@ input,textarea{width:100%;padding:10px;margin-top:6px;border-radius:8px;border:1
   <div class="pin-dots" id="pin-view"></div>
   <div class="keypad" id="pad-box"></div>
 </div>
+  <div id="v-mn" class="hidden">
+  <div class="card">
+    <h3 style="margin:0 0 8px 0">🖥 Masternode (100 MBC)</h3>
+    <div class="muted">MN Address:</div>
+    <div style="font-size:12px;word-break:break-all;color:#1de9b6;margin:4px 0" id="mn-addr"></div>
+    <div class="muted" style="margin-top:6px">Collateral: <b id="mn-bal">0</b> / 100 MBC</div>
+    <div class="muted">Confirmations: <b id="mn-conf">0</b> / 7</div>
+    <div class="muted" id="mn-msg" style="color:#ffd54f;margin-top:6px"></div>
+    <button onclick="copyMnAddr()">📋 Copy MN Address</button>
+    <button onclick="startMasternode()">🚀 Start Masternode</button>
+    <button style="background:#32323e" onclick="openApp();sync()">⬅ Back</button>
+  </div>
+</div>
 <div id="v-app" class="hidden">
   <div class="card">
     <div class="flex-row" style="justify-content:space-between;align-items:center">
@@ -92,7 +105,7 @@ const webapp = window.Telegram && window.Telegram.WebApp;
 if (webapp) { webapp.expand(); if (webapp.initDataUnsafe && webapp.initDataUnsafe.user) uid = String(webapp.initDataUnsafe.user.id); }
 wallet = "MBC_TG_" + uid;
 const D = () => LANGS[curLang] || LANGS.en;
-const hideAll = () => ["v-gate","v-lang","v-terms","v-pin","v-app"].forEach(x => el(x).classList.add("hidden"));
+const hideAll = () => ["v-gate","v-lang","v-terms","v-pin","v-app","v-mn"].forEach(x => el(x).classList.add("hidden"));  
 function openLang(){ hideAll(); el("v-lang").classList.remove("hidden"); }
 function applyLang(){
   const d = D();

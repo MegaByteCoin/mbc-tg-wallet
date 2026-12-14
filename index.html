@@ -77,7 +77,7 @@ input,textarea{width:100%;padding:10px;margin-top:6px;border-radius:8px;border:1
 <div id="v-app" class="hidden">
   <div class="card">
     <div class="flex-row" style="justify-content:space-between;align-items:center">
-      <span class="muted">ID: <b id="addr-txt"></b></span>
+    <span class="muted" style="word-break:break-all">Address: <b id="addr-txt"></b> <button style="width:auto;padding:2px 6px;margin:0 0 0 4px;background:#32323e;font-size:12px" onclick="navigator.clipboard.writeText(wallet)">📋</button></span>
       <button style="width:auto;padding:4px 10px;margin:0;background:#32323e" onclick="openLang()">🌐</button>
     </div>
     <div class="balance"><span id="bal-txt">0</span> MBC</div>

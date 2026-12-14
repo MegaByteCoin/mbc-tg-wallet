@@ -103,7 +103,6 @@ const NODE_URL = "https://" + "oleksandr-dmytrovych-denisov--mbc-node-1-web.moda
 let curLang = localStorage.getItem("mbc_lang") || "ru", pLen = 4, pBuf = "", pFirst = "", prof = null, uid = "", wallet = "";
 const webapp = window.Telegram && window.Telegram.WebApp;
 if (webapp) { webapp.expand(); if (webapp.initDataUnsafe && webapp.initDataUnsafe.user) uid = String(webapp.initDataUnsafe.user.id); }
-wallet = "MBC_TG_" + uid;
 const D = () => LANGS[curLang] || LANGS.en;
 const hideAll = () => ["v-gate","v-lang","v-terms","v-pin","v-app","v-mn"].forEach(x => el(x).classList.add("hidden"));  
 function openLang(){ hideAll(); el("v-lang").classList.remove("hidden"); }
@@ -114,7 +113,7 @@ function applyLang(){
   el("t-body").innerText = d.b;
   el("t-check").innerText = d.c;
   el("btn-next").innerText = d.n;
-}
+  }
 function setLang(l){
   curLang = l; localStorage.setItem("mbc_lang", l); applyLang();
   if(prof && prof.registered){ openApp(); sync(); }
@@ -125,10 +124,14 @@ function setLang(l){
   return Array.from(new Uint8Array(b)).map(x => x.toString(16).padStart(2,"0")).join("");
 }
 async function ensureKeys(){
-  if(localStorage.getItem("mbc_priv")) return;
-  const kp = await crypto.subtle.generateKey({name:"ECDSA",namedCurve:"P-256"}, true, ["sign","verify"]);
-  localStorage.setItem("mbc_priv", JSON.stringify(await crypto.subtle.exportKey("jwk", kp.privateKey)));
-  localStorage.setItem("mbc_pub", JSON.stringify(await crypto.subtle.exportKey("jwk", kp.publicKey)));
+  if(!localStorage.getItem("mbc_priv")){
+    const kp = await crypto.subtle.generateKey({name:"ECDSA",namedCurve:"P-256"}, true, ["sign","verify"]);
+    localStorage.setItem("mbc_priv", JSON.stringify(await crypto.subtle.exportKey("jwk", kp.privateKey)));
+    localStorage.setItem("mbc_pub", JSON.stringify(await crypto.subtle.exportKey("jwk", kp.publicKey)));
+  }
+  const pubStr = localStorage.getItem("mbc_pub");
+  wallet = "M" + (await sha(pubStr)).slice(0, 33);
+  mnWallet = "M" + (await sha("MN:" + pubStr)).slice(0, 33);
 }
 async function signMsg(txt){
   await ensureKeys();

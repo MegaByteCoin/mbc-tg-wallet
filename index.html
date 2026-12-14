@@ -91,6 +91,113 @@ let curLang = localStorage.getItem("mbc_lang") || "ru", pLen = 4, pBuf = "", pFi
 const webapp = window.Telegram && window.Telegram.WebApp;
 if (webapp) { webapp.expand(); if (webapp.initDataUnsafe && webapp.initDataUnsafe.user) uid = String(webapp.initDataUnsafe.user.id); }
 wallet = "MBC_TG_" + uid;
+const D = () => LANGS[curLang] || LANGS.en;
+const hideAll = () => ["v-gate","v-lang","v-terms","v-pin","v-app"].forEach(x => el(x).classList.add("hidden"));
+function openLang(){ hideAll(); el("v-lang").classList.remove("hidden"); }
+function applyLang(){
+  const d = D();
+  el("t-gate").innerText = d.g;
+  el("t-head").innerText = d.h;
+  el("t-body").innerText = d.b;
+  el("t-check").innerText = d.c;
+  el("btn-next").innerText = d.n;
+}
+function setLang(l){
+  curLang = l; localStorage.setItem("mbc_lang", l); applyLang();
+  if(prof && prof.registered){ openApp(); sync(); }
+  else { hideAll(); el("v-terms").classList.remove("hidden"); }
+}
+  async function sha(s){
+  const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s));
+  return Array.from(new Uint8Array(b)).map(x => x.toString(16).padStart(2,"0")).join("");
+}
+async function ensureKeys(){
+  if(localStorage.getItem("mbc_priv")) return;
+  const kp = await crypto.subtle.generateKey({name:"ECDSA",namedCurve:"P-256"}, true, ["sign","verify"]);
+  localStorage.setItem("mbc_priv", JSON.stringify(await crypto.subtle.exportKey("jwk", kp.privateKey)));
+  localStorage.setItem("mbc_pub", JSON.stringify(await crypto.subtle.exportKey("jwk", kp.publicKey)));
+}
+async function signMsg(txt){
+  await ensureKeys();
+  const k = await crypto.subtle.importKey("jwk", JSON.parse(localStorage.getItem("mbc_priv")), {name:"ECDSA",namedCurve:"P-256"}, false, ["sign"]);
+  const sig = await crypto.subtle.sign({name:"ECDSA",hash:"SHA-256"}, k, new TextEncoder().encode(txt));
+  return Array.from(new Uint8Array(sig)).map(x => x.toString(16).padStart(2,"0")).join("");
+}
+function buildPad(){
+  const box = el("pad-box"); box.innerHTML = "";
+  ["1","2","3","4","5","6","7","8","9","C","0","⌫"].forEach(k => {
+    const b = document.createElement("button"); b.innerText = k;
+    b.onclick = () => pressKey(k); box.appendChild(b);
+  });
+}
+function pickLen(n){ pLen = n; pBuf = ""; drawDots(); }
+function drawDots(){ el("pin-view").innerText = "●".repeat(pBuf.length) + "○".repeat(Math.max(0, pLen - pBuf.length)); }
+function openPinCreate(){
+  hideAll(); el("v-pin").classList.remove("hidden"); el("len-row").classList.remove("hidden");
+  pFirst = ""; pBuf = ""; el("t-pin").innerText = D().p1; buildPad(); drawDots();
+}
+function openPinLogin(){
+  hideAll(); el("v-pin").classList.remove("hidden"); el("len-row").classList.add("hidden");
+  pLen = (prof && prof.pin_len) || 4; pBuf = ""; el("t-pin").innerText = D().p3; buildPad(); drawDots();
+}
+async function pressKey(k){
+  if(k === "C"){ pBuf = ""; drawDots(); return; }
+  if(k === "⌫"){ pBuf = pBuf.slice(0,-1); drawDots(); return; }
+  if(pBuf.length >= pLen) return;
+  pBuf += k; drawDots();
+  if(pBuf.length < pLen) return;
+  const h = await sha(pBuf);
+  if(prof && prof.registered){
+    if(h === prof.pin_hash){ openApp(); sync(); }
+    else { pBuf = ""; drawDots(); alert("PIN ❌"); }
+  } else if(!pFirst){
+    pFirst = h; pBuf = ""; el("len-row").classList.add("hidden"); el("t-pin").innerText = D().p2; drawDots();
+  } else if(h === pFirst){
+    await ensureKeys();
+    const pub = localStorage.getItem("mbc_pub");
+    const r = await fetch(NODE_URL + "/register", {method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({tg_id:uid,address:wallet,lang:curLang,pin_hash:h,pin_len:pLen,pub_key:pub})});
+    prof = await r.json(); openApp(); sync();
+  } else { pFirst = ""; pBuf = ""; el("t-pin").innerText = D().p1; drawDots(); }
+}
+function openApp(){
+  hideAll(); el("v-app").classList.remove("hidden"); el("addr-txt").innerText = wallet;
+  const d = D();
+  el("app-controls").innerHTML = `<div class="card"><button onclick="doMine()">${d.m}</button><input id="to-inp" placeholder="MBC_TG_..."><input id="amt-inp" type="number" placeholder="0.00"><button onclick="doSend()">${d.s}</button></div><div class="flex-row"><button onclick="doKeyBackup()">🔑 Backup</button><button onclick="openPinLogin()">🔒 ${d.k}</button></div><div id="tx-box" class="card" style="margin-top:8px"></div>`;
+}
+function doKeyBackup(){
+  const k = localStorage.getItem("mbc_priv") || "";
+  if(navigator.clipboard) navigator.clipboard.writeText(k);
+  alert(k ? "Key copied!" : "No key");
+}
+async function doMine(){
+  const r = await fetch(NODE_URL + "/mine", {method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({miner:wallet})});
+  const j = await r.json(); el("stat-txt").innerText = j.message || j.detail || "OK"; sync();
+}
+async function doSend(){
+  const to = el("to-inp").value.trim(), amt = parseFloat(el("amt-inp").value);
+  if(!to || !(amt > 0)) return;
+  const sig = await signMsg(wallet + ":" + to + ":" + amt);
+  const pub = localStorage.getItem("mbc_pub");
+  const r = await fetch(NODE_URL + "/tx", {method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({sender:wallet,recipient:to,amount:amt,signature:sig,pub_key:pub})});
+  const j = await r.json(); el("stat-txt").innerText = j.message || j.detail || "Sent"; sync();
+}
+async function sync(){
+  try{
+    const r = await fetch(NODE_URL + "/state?address=" + wallet); const j = await r.json();
+    el("bal-txt").innerText = (j.balance || 0).toFixed(4);
+    el("mn-txt").innerText = j.masternode || 0; el("st-txt").innerText = j.stake || 0;
+    const txs = (j.txs || []).slice(-10).reverse();
+    el("tx-box").innerHTML = txs.map(t => `<div class="tx-item">${t.sender} → ${t.recipient}: <b>${t.amount}</b></div>`).join("");
+  }catch(e){}
+}
+(async ()=>{
+  applyLang();
+  if(!uid){ hideAll(); el("v-gate").classList.remove("hidden"); return; }
+  try{
+    const r = await fetch(NODE_URL + "/profile/" + uid); prof = await r.json();
+    if(prof && prof.registered){ curLang = prof.lang || curLang; applyLang(); openPinLogin(); }
+  }catch(e){}
+})();
 
 </script>
 </body>

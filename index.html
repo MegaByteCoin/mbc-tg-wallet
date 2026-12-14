@@ -175,13 +175,19 @@ async function pressKey(k){
 function openApp(){
   hideAll(); el("v-app").classList.remove("hidden"); el("addr-txt").innerText = wallet;
   const d = D();
-  el("app-controls").innerHTML = `<div class="card"><button onclick="doMine()">${d.m}</button><input id="to-inp" placeholder="MBC_TG_..."><input id="amt-inp" type="number" placeholder="0.00"><button onclick="doSend()">${d.s}</button></div><div class="flex-row"><button onclick="doKeyBackup()">🔑 Backup</button><button onclick="openPinLogin()">🔒 ${d.k}</button></div><div id="tx-box" class="card" style="margin-top:8px"></div>`;
+  el("app-controls").innerHTML = `<div class="card"><button onclick="doMine()">${d.m}</button><input id="to-inp" placeholder="MBC_TG_..."><input id="amt-inp" type="number" placeholder="0.00"><button onclick="doSend()">${d.s}</button></div><div class="flex-row"><button onclick="openMn()">🖥 MN</button><button onclick="doKeyBackup()">🔑 Backup</button><button onclick="openPinLogin()">🔒 ${d.k}</button></div><div id="tx-box" class="card" style="margin-top:8px"></div>`;
 }
 function doKeyBackup(){
   const k = localStorage.getItem("mbc_priv") || "";
   if(navigator.clipboard) navigator.clipboard.writeText(k);
   alert(k ? "Key copied!" : "No key");
 }
+  const mnWallet = "MBC_MN_" + uid;
+function openMn(){ hideAll(); el("v-mn").classList.remove("hidden"); el("mn-addr").innerText = mnWallet; syncMn(); }
+function copyMnAddr(){ if(navigator.clipboard) navigator.clipboard.writeText(mnWallet); el("mn-msg").innerText = "Copied!"; }
+async function syncMn(){ const r = await fetch(NODE_URL + "/mn_state?address=" + mnWallet); const j = await r.json(); el("mn-bal").innerText = (j.collateral || 0).toFixed(2); el("mn-conf").innerText = j.confirmations || 0; el("mn-msg").innerText = j.active ? "✅ Active" : (j.message || ""); }
+async function startMasternode(){ const r = await fetch(NODE_URL + "/mn_start", {method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({owner:wallet,mn_address:mnWallet})}); const j = await r.json(); el("mn-msg").innerText = j.message || j.detail || ""; syncMn(); }
+
 async function doMine(){
   const r = await fetch(NODE_URL + "/mine", {method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({miner:wallet})});
   const j = await r.json(); el("stat-txt").innerText = j.message || j.detail || "OK"; sync();

@@ -76,8 +76,8 @@ input,textarea{width:100%;padding:10px;margin-top:6px;border-radius:8px;border:1
 </div>
 <div id="v-app" class="hidden">
   <div class="card">
-    <div class="flex-row" style="justify-content:space-between;align-items:center">
-    <span class="muted" style="word-break:break-all">Address: <b id="addr-txt"></b> <button style="width:auto;padding:2px 6px;margin:0 0 0 4px;background:#32323e;font-size:12px" onclick="navigator.clipboard.writeText(wallet)">📋</button></span>
+        <div><div class="muted">Address:</div><div style="display:flex;align-items:center;gap:6px;margin-top:2px"><b id="addr-txt" style="font-size:12px;word-break:break-all;color:#f4f4f6"></b><span style="cursor:pointer;color:#9a9aa6;display:inline-flex" onclick="navigator.clipboard.writeText(wallet);this.innerHTML='✓';setTimeout(()=>this.innerHTML=CP_SVG,1500)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></span></div></div>
+      <span class="muted" style="word-break:break-all">Address: <b id="addr-txt"></b> <button style="width:auto;padding:2px 6px;margin:0 0 0 4px;background:#32323e;font-size:12px" onclick="navigator.clipboard.writeText(wallet)">📋</button></span>
       <button style="width:auto;padding:4px 10px;margin:0;background:#32323e" onclick="openLang()">🌐</button>
     </div>
     <div class="balance"><span id="bal-txt">0</span> MBC</div>
@@ -88,6 +88,7 @@ input,textarea{width:100%;padding:10px;margin-top:6px;border-radius:8px;border:1
 </div>
 <script>
 const el=id=>document.getElementById(id);
+const CP_SVG='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>';
 const LANGS={
   uk:{h:"Угода MBC",b:"Префікс MBC-TG означає запуск у Telegram; гаманець працює в Telegram, Windows і Android. Проєкт незалежний, Telegram Messenger Inc. не несе відповідальності.",c:"Приймаю умови",n:"Далі",p1:"Створіть PIN",p2:"Повторіть PIN",p3:"Введіть PIN",g:"Відкрийте через бота @MBC_Keeper_bot у Telegram",m:"⛏ Видобути",s:"Надіслати",k:"Заблокувати"},
   ru:{h:"Соглашение MBC",b:"Префикс MBC-TG означает запуск в Telegram; кошелёк работает в Telegram, Windows и Android. Проект независим, Telegram Messenger Inc. не несёт ответственности.",c:"Принимаю условия",n:"Далее",p1:"Создайте PIN",p2:"Повторите PIN",p3:"Введите PIN",g:"Откройте через бота @MBC_Keeper_bot в Telegram",m:"⛏ Добыть",s:"Отправить",k:"Заблокировать"},

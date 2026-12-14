@@ -100,7 +100,7 @@ const LANGS={
 };
   
 const NODE_URL = "https://" + "oleksandr-dmytrovych-denisov--mbc-node-1-web.modal.run";
-let curLang = localStorage.getItem("mbc_lang") || "ru", pLen = 4, pBuf = "", pFirst = "", prof = null, uid = "", wallet = "";
+let curLang = localStorage.getItem("mbc_lang") || "ru", pLen = 4, pBuf = "", pFirst = "", prof = null, uid = "", wallet = "", mnWallet = "";
 const webapp = window.Telegram && window.Telegram.WebApp;
 if (webapp) { webapp.expand(); if (webapp.initDataUnsafe && webapp.initDataUnsafe.user) uid = String(webapp.initDataUnsafe.user.id); }
 const D = () => LANGS[curLang] || LANGS.en;
@@ -185,7 +185,6 @@ function doKeyBackup(){
   if(navigator.clipboard) navigator.clipboard.writeText(k);
   alert(k ? "Key copied!" : "No key");
 }
-  const mnWallet = "MBC_MN_" + uid;
 function openMn(){ hideAll(); el("v-mn").classList.remove("hidden"); el("mn-addr").innerText = mnWallet; syncMn(); }
 function copyMnAddr(){ if(navigator.clipboard) navigator.clipboard.writeText(mnWallet); el("mn-msg").innerText = "Copied!"; }
 async function syncMn(){ const r = await fetch(NODE_URL + "/mn_state?address=" + mnWallet); const j = await r.json(); el("mn-bal").innerText = (j.collateral || 0).toFixed(2); el("mn-conf").innerText = j.confirmations || 0; el("mn-msg").innerText = j.active ? "✅ Active" : (j.message || ""); }
@@ -214,6 +213,7 @@ async function sync(){
 }
 (async ()=>{
   applyLang();
+  await ensureKeys();
   if(!uid){ hideAll(); el("v-gate").classList.remove("hidden"); return; }
   try{
     const r = await fetch(NODE_URL + "/profile/" + uid); prof = await r.json();

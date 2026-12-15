@@ -234,6 +234,16 @@ async function withdrawMasternode(){
   const r = await fetch(NODE_URL + "/mn_withdraw", {method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({owner:wallet,mn_address:mnWallet,recipient:to,amount:amt,signature:sig,pub_key:pub})});
   const j = await r.json(); el("mn-msg").innerText = j.message || j.detail || ""; syncMn();
 }
+  function openSt(){ hideAll(); el("v-st").classList.remove("hidden"); el("st-bal").innerText = el("st-txt").innerText; el("st-msg").innerText = ""; }
+async function doStake(isIn){
+  const amt = parseFloat(el("st-amt").value); if(!(amt > 0)) return;
+  const sig = await signMsg((isIn ? "STAKE:" : "UNSTAKE:") + wallet + ":" + amt);
+  const pub = localStorage.getItem("mbc_pub");
+  const r = await fetch(NODE_URL + (isIn ? "/stake" : "/unstake"), {method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({address:wallet,amount:amt,signature:sig,pub_key:pub})});
+  const j = await r.json(); el("st-msg").innerText = j.message || j.detail || "";
+  await sync(); el("st-bal").innerText = el("st-txt").innerText;
+}
+
 async function doMine(){
   const r = await fetch(NODE_URL + "/mine", {method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({miner:wallet})});
   const j = await r.json(); el("stat-txt").innerText = j.message || j.detail || "OK"; sync();

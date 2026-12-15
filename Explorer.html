@@ -27,7 +27,7 @@ button{width:100%;padding:10px;border:none;border-radius:8px;background:#2962ff;
 <div class="card"><div class="muted">Blocks</div><div id="blks"></div></div>
 <div class="card"><div class="muted">Transactions</div><div id="txs"></div></div>
 <script>
-const API="https://modal.run";
+const API = "https://" + "oleksandr-dmytrovych-denisov--mbc-node-1-web.modal.run";
 const $ = id => document.getElementById(id);
 async function findAddr(){
   const a = $("q").value.trim(); if(!a) return;

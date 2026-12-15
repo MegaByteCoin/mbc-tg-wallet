@@ -201,7 +201,7 @@ async function pressKey(k){
 function openApp(){
   hideAll(); el("v-app").classList.remove("hidden"); el("addr-txt").innerText = wallet;
   const d = D();
-  el("app-controls").innerHTML = `<div class="card"><button onclick="doMine()">${d.m}</button><input id="to-inp" placeholder="M..."><input id="amt-inp" type="number" placeholder="0.00"><button onclick="doSend()">${d.s}</button></div><div class="flex-row"><button onclick="openMn()">🖥 MN</button><button onclick="doKeyBackup()">🔑 Backup</button><button onclick="openPinLogin()">🔒 ${d.k}</button></div><div id="tx-box" class="card" style="margin-top:8px"></div>`;
+  el("app-controls").innerHTML = `<div class="card"><button onclick="doMine()">${d.m}</button><input id="to-inp" placeholder="M..."><input id="amt-inp" type="number" placeholder="0.00"><button onclick="doSend()">${d.s}</button></div><div class="flex-row"><button onclick="openMn()">🖥 MN</button><button onclick="openSt()">🥩 Stake</button><button onclick="doKeyBackup()">🔑 Backup</button><button onclick="openPinLogin()">🔒 ${d.k}</button></div><div id="tx-box" class="card" style="margin-top:8px"></div>`;
 }
 function doKeyBackup(){
   const k = localStorage.getItem("mbc_priv") || "";

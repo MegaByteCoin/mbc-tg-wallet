@@ -81,6 +81,21 @@ input,textarea{width:100%;padding:10px;margin-top:6px;border-radius:8px;border:1
     <button style="background:#32323e;margin-top:10px" onclick="openApp();sync()">⬅ Back</button>
   </div>
 </div>
+  <div id="v-st" class="hidden">
+  <div class="card">
+    <h3 style="margin:0 0 8px 0">🥩 Staking (Min 10 MBC)</h3>
+    <div class="muted">Staked: <b id="st-bal" style="color:#1de9b6">0.0000</b> MBC</div>
+    <div class="muted">Share: 15% of block rewards</div>
+    <div class="muted" id="st-msg" style="color:#ffd54f;margin-top:6px"></div>
+    <input id="st-amt" type="number" placeholder="Amount (min 10)">
+    <div class="flex-row">
+      <button onclick="doStake(true)">📥 Stake</button>
+      <button style="background:#d32f2f" onclick="doStake(false)">📤 Unstake</button>
+    </div>
+    <button style="background:#32323e;margin-top:10px" onclick="openApp();sync()">⬅ Back</button>
+  </div>
+</div>
+
 <div id="v-app" class="hidden">
   <div class="card">
        <div class="flex-row" style="justify-content:space-between;align-items:flex-start">
@@ -112,7 +127,7 @@ let curLang = localStorage.getItem("mbc_lang") || "ru", pLen = 4, pBuf = "", pFi
 const webapp = window.Telegram && window.Telegram.WebApp;
 if (webapp) { webapp.expand(); if (webapp.initDataUnsafe && webapp.initDataUnsafe.user) uid = String(webapp.initDataUnsafe.user.id); }
 const D = () => LANGS[curLang] || LANGS.en;
-const hideAll = () => ["v-gate","v-lang","v-terms","v-pin","v-app","v-mn"].forEach(x => el(x).classList.add("hidden"));  
+const hideAll = () => ["v-gate","v-lang","v-terms","v-pin","v-app","v-mn","v-st"].forEach(x => el(x).classList.add("hidden"));
 function openLang(){ hideAll(); el("v-lang").classList.remove("hidden"); }
 function applyLang(){
   const d = D();

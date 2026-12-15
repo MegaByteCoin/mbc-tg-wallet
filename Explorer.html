@@ -1,1 +1,49 @@
 
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MBC Explorer</title>
+<style>
+*{box-sizing:border-box}
+body{font-family:sans-serif;background:#101014;color:#f4f4f6;padding:12px;margin:0}
+.card{background:#1b1b22;border-radius:12px;padding:12px;margin-bottom:10px}
+.muted{font-size:12px;color:#9a9aa6}
+.val{font-size:18px;font-weight:700;color:#1de9b6;margin-top:2px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
+input{width:100%;padding:10px;border-radius:8px;border:1px solid #32323e;background:#101014;color:#fff;font-size:14px}
+button{width:100%;padding:10px;border:none;border-radius:8px;background:#2962ff;color:#fff;font-size:14px;font-weight:700;margin-top:6px}
+.row{border-bottom:1px solid #2b2b36;padding:8px 0;font-size:12px;word-break:break-all}
+.row:last-child{border-bottom:none}
+</style>
+</head>
+<body>
+<div class="card">
+  <h3 style="margin:0 0 8px 0">🔍 MBC Explorer</h3>
+  <input id="q" placeholder="M..."><button onclick="findAddr()">Search</button>
+  <div id="res" class="muted" style="margin-top:8px"></div>
+</div>
+<div id="stats" class="grid"></div>
+<div class="card"><div class="muted">Blocks</div><div id="blks"></div></div>
+<div class="card"><div class="muted">Transactions</div><div id="txs"></div></div>
+<script>
+const API="https://modal.run";
+const $ = id => document.getElementById(id);
+async function findAddr(){
+  const a = $("q").value.trim(); if(!a) return;
+  const r = await fetch(API + "/state?address=" + a); const j = await r.json();
+  $("res").innerHTML = `Balance: <b>${(j.balance||0).toFixed(4)} MBC</b> | MN: ${j.masternode||0} | TXs: ${(j.txs||[]).length}`;
+}
+async function load(){
+  try{
+    const r = await fetch(API + "/explorer"); const j = await r.json();
+    $("stats").innerHTML = `<div class="card"><div class="muted">Height</div><div class="val">#${j.height}</div></div><div class="card"><div class="muted">Minted</div><div class="val">${j.minted.toFixed(2)}</div></div><div class="card"><div class="muted">Masternodes</div><div class="val">${j.mns}</div></div><div class="card"><div class="muted">Supply</div><div class="val">1,000,000</div></div>`;
+    $("blks").innerHTML = (j.blocks||[]).slice().reverse().map(b => `<div class="row">#${b.index} | +${b.reward} MBC | ${b.miner}</div>`).join("");
+    $("txs").innerHTML = (j.txs||[]).slice().reverse().map(t => `<div class="row">${t.sender} → ${t.recipient}: <b>${t.amount}</b></div>`).join("");
+  }catch(e){}
+}
+load(); setInterval(load, 5000);
+</script>
+</body>
+</html>

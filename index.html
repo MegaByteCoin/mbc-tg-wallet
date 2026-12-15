@@ -66,13 +66,21 @@ input,textarea{width:100%;padding:10px;margin-top:6px;border-radius:8px;border:1
     <h3 style="margin:0 0 8px 0">🖥 Masternode (100 MBC)</h3>
     <div class="muted">MN Address:</div>
     <div style="font-size:12px;word-break:break-all;color:#1de9b6;margin:4px 0" id="mn-addr"></div>
-    <div class="muted" style="margin-top:6px">Collateral: <b id="mn-bal">0</b> / 100 MBC</div>
+    <div class="muted" style="margin-top:6px">Balance: <b id="mn-bal">0</b> MBC (Collateral: 100 MBC)</div>
+    <div class="muted">Available to withdraw: <b id="mn-avail" style="color:#1de9b6">0</b> MBC</div>
     <div class="muted">Confirmations: <b id="mn-conf">0</b> / 7</div>
     <div class="muted" id="mn-msg" style="color:#ffd54f;margin-top:6px"></div>
     <button onclick="copyMnAddr()">📋 Copy MN Address</button>
-    <button onclick="startMasternode()">🚀 Start Masternode</button>
-    <button style="background:#32323e" onclick="openApp();sync()">⬅ Back</button>
+    <button id="btn-mn-toggle" onclick="toggleMasternode()">🚀 Start Masternode</button>
+    <div style="border-top:1px solid #2b2b36;margin-top:10px;padding-top:8px">
+      <div class="muted">Withdraw from MN:</div>
+      <input id="mn-to" placeholder="Recipient M...">
+      <input id="mn-amt" type="number" placeholder="0.00">
+      <button style="background:#00bfa5" onclick="withdrawMasternode()">💸 Withdraw</button>
+    </div>
+    <button style="background:#32323e;margin-top:10px" onclick="openApp();sync()">⬅ Back</button>
   </div>
+</div>
 </div>
 <div id="v-app" class="hidden">
   <div class="card">

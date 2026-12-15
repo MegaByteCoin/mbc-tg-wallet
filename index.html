@@ -81,7 +81,6 @@ input,textarea{width:100%;padding:10px;margin-top:6px;border-radius:8px;border:1
     <button style="background:#32323e;margin-top:10px" onclick="openApp();sync()">⬅ Back</button>
   </div>
 </div>
-</div>
 <div id="v-app" class="hidden">
   <div class="card">
        <div class="flex-row" style="justify-content:space-between;align-items:flex-start">
@@ -194,11 +193,32 @@ function doKeyBackup(){
   if(navigator.clipboard) navigator.clipboard.writeText(k);
   alert(k ? "Key copied!" : "No key");
 }
+let mnActive = false;
 function openMn(){ hideAll(); el("v-mn").classList.remove("hidden"); el("mn-addr").innerText = mnWallet; syncMn(); }
 function copyMnAddr(){ if(navigator.clipboard) navigator.clipboard.writeText(mnWallet); el("mn-msg").innerText = "Copied!"; }
-async function syncMn(){ const r = await fetch(NODE_URL + "/mn_state?address=" + mnWallet); const j = await r.json(); el("mn-bal").innerText = (j.collateral || 0).toFixed(2); el("mn-conf").innerText = j.confirmations || 0; el("mn-msg").innerText = j.active ? "✅ Active" : (j.message || ""); }
-async function startMasternode(){ const r = await fetch(NODE_URL + "/mn_start", {method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({owner:wallet,mn_address:mnWallet})}); const j = await r.json(); el("mn-msg").innerText = j.message || j.detail || ""; syncMn(); }
-
+async function syncMn(){
+  const r = await fetch(NODE_URL + "/mn_state?address=" + mnWallet); const j = await r.json();
+  const bal = j.collateral || 0; mnActive = !!j.active;
+  el("mn-bal").innerText = bal.toFixed(4);
+  el("mn-avail").innerText = Math.max(0, mnActive ? bal - 100 : bal).toFixed(4);
+  el("mn-conf").innerText = j.confirmations || 0;
+  el("mn-msg").innerText = mnActive ? "✅ Active" : (j.message || "");
+  el("btn-mn-toggle").innerText = mnActive ? "🛑 Stop Masternode" : "🚀 Start Masternode";
+  el("btn-mn-toggle").style.background = mnActive ? "#d32f2f" : "#2962ff";
+}
+async function toggleMasternode(){
+  const ep = mnActive ? "/mn_stop" : "/mn_start";
+  const r = await fetch(NODE_URL + ep, {method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({owner:wallet,mn_address:mnWallet})});
+  const j = await r.json(); el("mn-msg").innerText = j.message || j.detail || ""; syncMn();
+}
+async function withdrawMasternode(){
+  const to = el("mn-to").value.trim(), amt = parseFloat(el("mn-amt").value);
+  if(!to || !(amt > 0)) return;
+  const sig = await signMsg(mnWallet + ":" + to + ":" + amt);
+  const pub = localStorage.getItem("mbc_pub");
+  const r = await fetch(NODE_URL + "/mn_withdraw", {method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({owner:wallet,mn_address:mnWallet,recipient:to,amount:amt,signature:sig,pub_key:pub})});
+  const j = await r.json(); el("mn-msg").innerText = j.message || j.detail || ""; syncMn();
+}
 async function doMine(){
   const r = await fetch(NODE_URL + "/mine", {method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({miner:wallet})});
   const j = await r.json(); el("stat-txt").innerText = j.message || j.detail || "OK"; sync();

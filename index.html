@@ -221,6 +221,7 @@ async function sync(){
     if(prof && prof.registered){ curLang = prof.lang || curLang; applyLang(); openPinLogin(); }
   }catch(e){}
 })();
+    setInterval(() => { if(!el("v-app").classList.contains("hidden")) sync(); if(!el("v-mn").classList.contains("hidden")) syncMn(); }, 5000);
 
 </script>
 </body>
